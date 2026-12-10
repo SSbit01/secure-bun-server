@@ -1,0 +1,12 @@
+[fmt]
+jsdoc = true
+printWidth = 140
+semi = true
+singleQuote = false
+sortPackageJson = true
+sortImports = true
+sortTailwindcss = true
+svelte = true
+tabWidth = 2
+trailingComma = "none"
+useTabs = false

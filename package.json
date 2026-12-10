@@ -9,7 +9,6 @@
   },
   "description": "A performant, secure Bun server template featuring passwordless email authentication, MariaDB/MySQL integration, and KMS key management.",
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
     "@types/bun": "^1.4.5",
     "@types/validator": "^13.15.11",
     "generate-license-file": "^4.2.5"
@@ -24,13 +23,13 @@
   "private": true,
   "repository": "github:SSbit01/secure-bun-server",
   "scripts": {
-    "biome:check": "biome check",
-    "biome:check:write": "biome check --write",
-    "biome:format": "biome format",
-    "biome:format:write": "biome format --write",
     "build": "bun ./scripts/build.js",
     "compile": "bun ./scripts/compile.js",
     "dev": "bun --hot ./src/index.js",
+    "format:check": "bun fmt --check",
+    "format:write": "bun fmt",
+    "lint:check": "bun lint",
+    "lint:write": "bun lint --fix",
     "license": "generate-license-file",
     "setup": "bun run --parallel \"setup:*\"",
     "setup:sql": "bun ./scripts/setup/sql.js",
