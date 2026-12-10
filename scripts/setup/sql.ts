@@ -1,5 +1,4 @@
 import { styleText } from "node:util";
-
 import sql from "#src/lib/sql";
 
 try {
