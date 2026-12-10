@@ -12,17 +12,12 @@ resolver.setServers([
   "1.0.0.3"
 ]);
 
-/**
- * @type {number}
- */
 const RECEIVES_EMAIL_CACHE_SECONDS = 15;
 
 /**
  * Hostname - Created (in seconds)
- *
- * @type {Map<string,number>}
  */
-const receivesEmailMap = new Map();
+const receivesEmailMap = new Map<string, number>();
 
 setInterval(() => {
   const maxCacheDateSeconds = msToSeconds(Date.now()) - RECEIVES_EMAIL_CACHE_SECONDS;
@@ -34,13 +29,7 @@ setInterval(() => {
   }
 }, 120000);
 
-/**
- * @async
- * @function receivesEmail
- * @param {string} hostname
- * @returns {Promise<boolean>}
- */
-export default async function receivesEmail(hostname) {
+export default async function receivesEmail(hostname: string): Promise<boolean> {
   const cacheCreatedSeconds = receivesEmailMap.get(hostname);
 
   if (cacheCreatedSeconds && cacheCreatedSeconds >= msToSeconds(Date.now()) - RECEIVES_EMAIL_CACHE_SECONDS) {
@@ -63,7 +52,7 @@ export default async function receivesEmail(hostname) {
     }
 
     // @ts-expect-error
-    switch (error.code) {
+    switch (error?.code) {
       case NODATA:
       case NOTFOUND:
       case REFUSED:

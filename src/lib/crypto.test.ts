@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createDek, decryptTextSymmetrically, encryptTextSymmetrically } from "#src/lib/crypto";
 
-function randomString() {
+function randomString(): string {
   return crypto.getRandomValues(new Uint8Array(24)).toBase64();
 }
 

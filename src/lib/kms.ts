@@ -17,9 +17,7 @@ import { BASE64URL_OPTIONS, bytesToBase64Length } from "#src/lib/base64";
 import { createKek, unwrapKey, WRAPPED_DEK_BYTES } from "#src/lib/crypto";
 import { generateRandomId, isBase64UrlIdValid } from "#src/lib/id";
 
-/**
- * @typedef {[expires:number,rotate:number,key:CryptoKey]} KeyData
- */
+type KeyData = [expires: number, rotate: number, key: CryptoKey]
 
 const EXPIRES = 0;
 const ROTATE = 1;
@@ -27,34 +25,16 @@ const KEY = 2;
 
 const ROTATE_TIME = 7776000000; // 90 days in miliseconds.
 
-/**
- * @type {number}
- */
 export const KEK_ID_BYTES = 12;
-
-/**
- * @type {number}
- */
 export const KEK_ID_LENGTH = bytesToBase64Length(KEK_ID_BYTES);
-
-/**
- * @type {number}
- */
 export const ENVELOPE_ENCRYPTION_WRAP_LENGTH = KEK_ID_LENGTH + bytesToBase64Length(WRAPPED_DEK_BYTES);
-
-/**
- * @type {number}
- */
 export const MAX_KMS_STORE_ATTEMPTS = 3;
 
 /**
- * @async
- * @function
- * @param {number} ageMsAfterRotation - In milliseconds.
- * @param {string} name - Give it a name. Useful when displaying warnings.
- * @returns {Promise<KMS>}
+ * @param ageMsAfterRotation - In milliseconds.
+ * @param name - Give it a name. Useful when displaying warnings.
  */
-export default async function getKms(ageMsAfterRotation, name) {
+export default async function getKms(ageMsAfterRotation: number, name: string): Promise<KMS> {
   /**
    * Implement external key retrieval here and pass them in the `Map` storage.
    */
@@ -72,12 +52,7 @@ class KMS {
    */
   #storage;
 
-  /**
-   * @param {number} ageMsAfterRotation - In milliseconds.
-   * @param {string} name - Give it a name. Useful when displaying warnings.
-   * @param {Map<string,KeyData>} storage
-   */
-  constructor(ageMsAfterRotation, name, storage) {
+  constructor(ageMsAfterRotation: number, name: string, storage: Map<string, KeyData>) {
     this.#ageMsAfterRotation = ageMsAfterRotation;
     this.#name = name;
     this.#storage = storage;
@@ -91,10 +66,7 @@ class KMS {
    * @return {Promise<string>} A promise that resolves to the `CurrentKey`.
    */
   async getCurrentId() {
-    /**
-     * @type {([string,KeyData]|undefined)}
-     */
-    let currentKeyEntry;
+    let currentKeyEntry: [string, KeyData] | undefined;
 
     const dateNow = Date.now();
 
@@ -119,13 +91,8 @@ class KMS {
 
   /**
    * Retrieves an encryption key by its ID.
-   *
-   * @async
-   * @function get
-   * @param {string} keyId - The ID of the encryption key to retrieve.
-   * @return {Promise<CryptoKey|undefined>} A promise that resolves to the `CryptoKey` if found, otherwise `undefined`.
    */
-  async get(keyId) {
+  async get(keyId: string): Promise<CryptoKey | undefined> {
     if (!isBase64UrlIdValid(keyId, KEK_ID_LENGTH)) {
       return;
     }
@@ -144,24 +111,14 @@ class KMS {
     return keyData[KEY];
   }
 
-  /**
-   * @async
-   * @function getDek
-   * @param {string} keyId
-   * @param {string} wrappedDekString
-   * @returns {Promise<CryptoKey|undefined>}
-   */
-  async getDek(keyId, wrappedDekString) {
+  async getDek(keyId: string, wrappedDekString: string): Promise<CryptoKey | undefined> {
     const kek = await this.get(keyId);
 
     if (!kek) {
       return;
     }
 
-    /**
-     * @type {Uint8Array<ArrayBuffer>}
-     */
-    let wrappedDek;
+    let wrappedDek: Uint8Array<ArrayBuffer>;
 
     try {
       wrappedDek = Uint8Array.fromBase64(wrappedDekString, BASE64URL_OPTIONS);
@@ -178,12 +135,8 @@ class KMS {
 
   /**
    * Pushes a new encryption key to the KMS.
-   *
-   * @async
-   * @function pushNewKey
-   * @return {Promise<string>} The ID of the stored key.
    */
-  async pushNewKey() {
+  async pushNewKey(): Promise<string> {
     let newKeyId = "";
 
     let i = 0;
@@ -201,16 +154,8 @@ class KMS {
 
   /**
    * Retrieves an encryption key by its ID.
-   *
-   * @async
-   * @function rotate
-   * @param {string} keyId - The ID of the encryption key that is suspicious of being leaked.
-   * @return {Promise<string>} The ID of the stored key or an emptry string if the key rotation was not triggered.
    */
-  async rotate(keyId) {
-    /**
-     * @type {string}
-     */
+  async rotate(keyId: string): Promise<string> {
     let newKeyId = "";
 
     if (keyId === (await this.getCurrentId())) {
@@ -232,14 +177,8 @@ class KMS {
    * Stores an encryption key with the given ID and expiration time.
    *
    * If the key could not be saved due to a technical error, an error should be thrown.
-   *
-   * @async
-   * @function store
-   * @param {string} keyId - The ID of the encryption key to store.
-   * @param {CryptoKey} key - The encryption key to store.
-   * @return {Promise<boolean>} Whether the key was stored successfully.
    */
-  async store(keyId, key) {
+  async store(keyId: string, key: CryptoKey): Promise<boolean> {
     const dateNow = Date.now();
 
     /**
