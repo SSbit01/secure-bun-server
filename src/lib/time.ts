@@ -16,19 +16,10 @@ export function getReducedTimePrecision(time = Date.now(), roundFunction = Math.
   return secondsToMs(msToSeconds(time, roundFunction));
 }
 
-/**
- * @function msToSeconds
- * @param {number} ms
- * @param {NumberFunction} [roundFunction] - The rounding function to use (e.g., Math.trunc, Math.ceil, Math.round). Defaults to Math.trunc.
- */
-export function msToSeconds(ms, roundFunction = Math.trunc) {
+export function msToSeconds(ms: number, roundFunction = Math.trunc): number {
   return roundFunction(ms / 1000);
 }
 
-/**
- * @function secondsToMs
- * @param {number} seconds
- */
-export function secondsToMs(seconds) {
+export function secondsToMs(seconds: number): number {
   return seconds * 1000;
 }
