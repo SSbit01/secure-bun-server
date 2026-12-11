@@ -48,7 +48,7 @@ export async function createDek(): Promise<CryptoKey> {
  * - The provided key is not valid.
  * - The operation failed (e.g. AES-GCM plaintext longer than 2^39−256 bytes).
  */
-export async function encryptTextSymmetrically(key: CryptoKey, text: string, additionalData: BufferSource): Promise<string> {
+export async function encryptTextSymmetrically(key: CryptoKey, text: string, additionalData?: BufferSource): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
 
   const encryptedText = new Uint8Array(
@@ -68,7 +68,7 @@ export async function encryptTextSymmetrically(key: CryptoKey, text: string, add
  * - The provided key is not valid.
  * - The operation failed.
  */
-export async function decryptTextSymmetrically(key: CryptoKey, ciphertext: string, additionalData: BufferSource): Promise<string> {
+export async function decryptTextSymmetrically(key: CryptoKey, ciphertext: string, additionalData?: BufferSource): Promise<string> {
   const data = Uint8Array.fromBase64(ciphertext, BASE64URL_OPTIONS);
 
   return textDecoder.decode(
