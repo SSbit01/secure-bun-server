@@ -15,14 +15,7 @@ import sendOtp from "#src/lib/otp/send";
 import { APP_RES_INIT_200, APP_RES_INIT_409, APP_RES_INIT_DEFAULT_BAD } from "#src/lib/response/app";
 import { msToSeconds } from "#src/lib/time";
 
-/**
- * @async
- * @function generateOtpTokenListCreationResponse
- * @param {Bun.CookieMap} cookies
- * @param {string} credential
- * @return {Promise<Response>}
- */
-async function generateOtpTokenListCreationResponse(cookies, credential) {
+async function generateOtpTokenListCreationResponse(cookies: Bun.CookieMap, credential: string): Promise<Response> {
   const otp = generateOtp();
 
   if (!(await sendOtp(credential, otp))) {
@@ -31,19 +24,13 @@ async function generateOtpTokenListCreationResponse(cookies, credential) {
 
   let kekId = await kmsOtp.getCurrentId();
 
-  /**
-   * @type {(CryptoKey|undefined)}
-   */
-  let kek;
+  let kek: CryptoKey | undefined;
 
   if (kekId) {
     kek = await kmsOtp.get(kekId);
   }
 
-  /**
-   * @type {Uint8Array<ArrayBuffer>}
-   */
-  let additionalData;
+  let additionalData: Uint8Array<ArrayBuffer>;
 
   if (kek) {
     additionalData = Uint8Array.fromBase64(kekId, BASE64URL_OPTIONS);
@@ -69,26 +56,19 @@ async function generateOtpTokenListCreationResponse(cookies, credential) {
   setOtpCookie(
     cookies,
     kekId +
-      wrappedDekString +
-      (await encryptTextSymmetrically(
-        dek,
-        createEncodedOtpToken(credential, expires, otp, resendBlock) + OTP_TOKEN_SEPARATOR + id,
-        additionalData
-      )),
+    wrappedDekString +
+    (await encryptTextSymmetrically(
+      dek,
+      createEncodedOtpToken(credential, expires, otp, resendBlock) + OTP_TOKEN_SEPARATOR + id,
+      additionalData
+    )),
     expiresSeconds
   );
 
   return new Response(compressNumber(expiresSeconds) + "," + compressNumber(msToSeconds(resendBlock, Math.ceil)), APP_RES_INIT_200);
 }
 
-/**
- * @async
- * @function
- * @param {Bun.CookieMap} cookies
- * @param {string} credential
- * @returns {Promise<Response>}
- */
-export default async function generateOtpCreationResponse(cookies, credential) {
+export default async function generateOtpCreationResponse(cookies: Bun.CookieMap, credential: string): Promise<Response> {
   const otpData = cookies.get(COOKIE_NAME_OTP)?.trim();
 
   if (!otpData) {
@@ -125,15 +105,9 @@ export default async function generateOtpCreationResponse(cookies, credential) {
     return new Response(null, APP_RES_INIT_DEFAULT_BAD);
   }
 
-  /**
-   * @type {string[]}
-   */
-  const newEncodedOtpTokenList = [];
+  const newEncodedOtpTokenList: string[] = [];
 
-  /**
-   * @type {(string|null)}
-   */
-  let currentEncodedOtpTokenData = null;
+  let currentEncodedOtpTokenData: string | null = null;
   let currentEncodedOtpToken = "";
   let expires = 0;
 
@@ -176,20 +150,15 @@ export default async function generateOtpCreationResponse(cookies, credential) {
 
   /**
    * Kek ID + Wrapped DEK.
-   *
-   * @type {string}
    */
-  let envelope;
+  let envelope: string;
 
   const currentKekId = await kmsOtp.getCurrentId();
 
   if (currentKekId === kekId) {
     envelope = otpData.substring(0, ENVELOPE_ENCRYPTION_WRAP_LENGTH);
   } else {
-    /**
-     * @type {(CryptoKey|undefined)}
-     */
-    let kek;
+    let kek: CryptoKey | undefined;
 
     [dek, kek] = await Promise.all([createDek(), kmsOtp.get(currentKekId)]);
 

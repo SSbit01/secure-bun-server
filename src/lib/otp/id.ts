@@ -17,10 +17,7 @@ import { generateRandomId } from "#src/lib/id";
 
 const MAX_STORE_ATTEMPTS = 3;
 
-/**
- * @type {Map<string,number>}
- */
-const idStorage = new Map();
+const idStorage = new Map<string, number>();
 
 setInterval(() => {
   const dateNow = Date.now();
@@ -36,21 +33,11 @@ setInterval(() => {
  * Stores an encryption key with the given ID and expiration time.
  *
  * If the key could not be saved due to a technical error, an error should be thrown.
- *
- * @async
- * @function generateOtpTokenListId
- * @return {Promise<[string, number]>} The new ID and the expiration date.
  */
-export async function generateOtpTokenListId() {
-  /**
-   * @type {string}
-   */
-  let newId;
+export async function generateOtpTokenListId(): Promise<[string, number]> {
+  let newId: string;
 
-  /**
-   * @type {(number|undefined)}
-   */
-  let storedExpires;
+  let storedExpires: number | undefined;
 
   let i = 0;
 
@@ -73,14 +60,8 @@ export async function generateOtpTokenListId() {
 
 /**
  * Deletes an encryption key by its ID.
- *
- * @async
- * @function deleteOtpTokenId
- * @param {string} id - The ID to delete.
- * @param {number} [expires] - Expiration time in milliseconds since epoch used to verify the ID; if not provided, the ID must be deleted without verification.
- * @returns {Promise<boolean>} If delete was successful.
  */
-export async function deleteOtpTokenId(id, expires) {
+export async function deleteOtpTokenId(id: string, expires?: number): Promise<boolean> {
   if (!expires) {
     return idStorage.delete(id);
   }
@@ -104,27 +85,16 @@ export async function deleteOtpTokenId(id, expires) {
 
 /**
  * Replaces ID.
- *
- * @async
- * @function replaceOtpTokenId
- * @param {string} oldId - The ID to delete.
- * @param {number} expires - Expiration time in milliseconds since epoch. It is used to verify the ID.
- * @returns {Promise<string|undefined>} New Id.
+ * @returns New ID
  */
-export async function replaceOtpTokenId(oldId, expires) {
+export async function replaceOtpTokenId(oldId: string, expires: number): Promise<string | undefined> {
   if (idStorage.get(oldId) !== expires) {
     return;
   }
 
-  /**
-   * @type {string}
-   */
-  let newId;
+  let newId: string;
 
-  /**
-   * @type {(number|undefined)}
-   */
-  let storedExpires;
+  let storedExpires: number | undefined;
 
   let i = 0;
 
@@ -150,11 +120,11 @@ export async function replaceOtpTokenId(oldId, expires) {
  *
  * @async
  * @function updateOtpTokenExpires
- * @param {string} id - The ID.
- * @param {number} oldExpires - Expiration time in milliseconds since epoch. It is used to verify the ID.
- * @returns {Promise<number>} New expiration time.
+ * @param id - The ID.
+ * @param oldExpires - Expiration time in milliseconds since epoch. It is used to verify the ID.
+ * @returns New expiration time.
  */
-export async function updateOtpTokenExpires(id, oldExpires) {
+export async function updateOtpTokenExpires(id: string, oldExpires: number): Promise<number> {
   if (idStorage.get(id) !== oldExpires) {
     return 0;
   }
@@ -169,10 +139,9 @@ export async function updateOtpTokenExpires(id, oldExpires) {
 /**
  * @async
  * @function verifyOtpTokenId
- * @param {string} id - The ID.
- * @param {number} expires - Expiration time in milliseconds since epoch. It is used to verify the ID.
- * @returns {Promise<boolean>}
+ * @param id - The ID.
+ * @param expires - Expiration time in milliseconds since epoch. It is used to verify the ID.
  */
-export async function verifyOtpTokenId(id, expires) {
+export async function verifyOtpTokenId(id: string, expires: number): Promise<boolean> {
   return idStorage.get(id) === expires;
 }

@@ -4,18 +4,11 @@ import { COOKIE_NAME_OTP } from "#src/lib/cookie";
 import { decryptTextSymmetrically } from "#src/lib/crypto";
 import { ATTEMPTS, OTP, OTP_BLOCK, RESEND_BLOCK } from "#src/lib/otp/codec/token";
 import { regexOtp } from "#src/lib/regex";
-
-/**
- * @import {OtpToken} from "#src/lib/otp/codec/token"
- */
+import type { OtpToken } from "#src/lib/otp/codec/token";
 
 export const OTP_TOKEN_SEPARATOR = ",";
 
-/**
- * @function blockOtpToken
- * @param {OtpToken} otpToken
- */
-export function blockOtpToken(otpToken) {
+export function blockOtpToken(otpToken: OtpToken) {
   /**
    * Do not use `delete` because it can break engine optimizations.
    */
@@ -25,14 +18,7 @@ export function blockOtpToken(otpToken) {
   otpToken[OTP_BLOCK] = undefined;
 }
 
-/**
- * @function getOtpTokenList
- * @param {CryptoKey} key
- * @param {string} ciphertext
- * @param {Uint8Array<ArrayBuffer>} additionalData
- * @returns {Promise<string[]|undefined>}
- */
-export async function getOtpTokenList(key, ciphertext, additionalData) {
+export async function getOtpTokenList(key: CryptoKey, ciphertext: string, additionalData: BufferSource): Promise<string[] | undefined> {
   try {
     return (await decryptTextSymmetrically(key, ciphertext, additionalData)).split(OTP_TOKEN_SEPARATOR);
   } catch {
@@ -40,22 +26,11 @@ export async function getOtpTokenList(key, ciphertext, additionalData) {
   }
 }
 
-/**
- * @function isOtpValid
- * @param {string} otp
- * @returns {boolean}
- */
-export function isOtpValid(otp) {
+export function isOtpValid(otp: string): boolean {
   return otp.length === otpAttributes.length && regexOtp.test(otp);
 }
 
-/**
- * @function setOtpCookie
- * @param {Bun.CookieMap} cookies
- * @param {string} otpData
- * @param {Bun.CookieInit["expires"]} expires
- */
-export function setOtpCookie(cookies, otpData, expires) {
+export function setOtpCookie(cookies: Bun.CookieMap, otpData: string, expires: Bun.CookieInit["expires"]) {
   cookies.set(COOKIE_NAME_OTP, otpData, {
     expires,
     httpOnly: true,

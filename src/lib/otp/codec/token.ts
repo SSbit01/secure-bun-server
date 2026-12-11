@@ -15,16 +15,14 @@ import { OTP_ATTEMPTS_BLOCK, OTP_MAX_ATTEMPTS } from "#src/lib/otp/custom";
 import { regexOtp } from "#src/lib/regex";
 import { msToSeconds } from "#src/lib/time";
 
-/**
- * @typedef {[
- *  credential: string,
- *  expires: number,
- *  otp?: string,
- *  attempts?: number,
- *  resendBlock?: number,
- *  otpBlock?: number
- * ]} OtpToken
- */
+export type OtpToken = [
+  credential: string,
+  expires: number,
+  otp?: string,
+  attempts?: number,
+  resendBlock?: number,
+  otpBlock?: number
+]
 
 export const CREDENTIAL = 0;
 export const EXPIRES = 1;
@@ -36,15 +34,12 @@ export const OTP_BLOCK = 5;
 const OTP_SEPARATOR = "|";
 const OTP_DOUBLE_SEPARATOR = OTP_SEPARATOR + OTP_SEPARATOR;
 
-/**
- * @function generateOtpToken
- * @param {OtpToken[CREDENTIAL]} credential
- * @param {OtpToken[EXPIRES]} expires
- * @param {NonNullable<OtpToken[OTP]>} otp
- * @param {NonNullable<OtpToken[RESEND_BLOCK]>} resendBlock
- * @returns {string}
- */
-export function createEncodedOtpToken(credential, expires, otp, resendBlock) {
+export function createEncodedOtpToken(
+  credential: NonNullable<OtpToken[typeof CREDENTIAL]>,
+  expires: NonNullable<OtpToken[typeof EXPIRES]>,
+  otp: NonNullable<OtpToken[typeof OTP]>,
+  resendBlock: NonNullable<OtpToken[typeof RESEND_BLOCK]>
+): string {
   return (
     encodeCredential(credential) +
     OTP_SEPARATOR +
@@ -59,16 +54,10 @@ export function createEncodedOtpToken(credential, expires, otp, resendBlock) {
 }
 
 /**
- * @function decodeOtpToken
- * @param {string} encodedOtpToken
- * @param {number} [dateNow]
- * @returns {OtpToken|undefined} If it doesn't return anything, it means the token is invalid, and maybe the keys were compromised.
+ * @returns If undefined, it means the token is invalid, and maybe the keys were compromised.
  */
-export function decodeOtpToken(encodedOtpToken, dateNow = Date.now()) {
-  /**
-   * @type {any}
-   */
-  const otpToken = encodedOtpToken.split(OTP_SEPARATOR);
+export function decodeOtpToken(encodedOtpToken: string, dateNow = Date.now()): OtpToken | undefined {
+  const otpToken: any = encodedOtpToken.split(OTP_SEPARATOR);
 
   otpToken[EXPIRES] = decompressNumber(otpToken[EXPIRES]);
 
@@ -121,12 +110,7 @@ export function decodeOtpToken(encodedOtpToken, dateNow = Date.now()) {
   return otpToken;
 }
 
-/**
- * @function encodeOtpToken
- * @param {OtpToken} otpToken
- * @returns {string}
- */
-export function encodeOtpToken(otpToken) {
+export function encodeOtpToken(otpToken: OtpToken): string {
   let result = encodeCredential(otpToken[CREDENTIAL]) + OTP_SEPARATOR + compressNumber(otpToken[EXPIRES]);
 
   if (otpToken[OTP]) {
@@ -148,12 +132,8 @@ export function encodeOtpToken(otpToken) {
  * If the result ends with a `!`, it means the token is blocked.
  * Commas separate the values with the following structure:
  * `[expires, resendBlock, otpBlock]`
- *
- * @function encodeOtpTokenData
- * @param {OtpToken} otpToken
- * @returns {string}
  */
-export function encodeOtpTokenData(otpToken) {
+export function encodeOtpTokenData(otpToken: OtpToken): string {
   let result = compressNumber(msToSeconds(otpToken[EXPIRES], Math.trunc));
 
   if (!otpToken[ATTEMPTS]) {
