@@ -10,13 +10,7 @@ import sql from "#src/lib/sql";
 
 const TOKEN_SEPARATOR = ",";
 
-/**
- * @async
- * @function getSession
- * @param {Bun.CookieMap} cookies
- * @returns {Promise<Session|undefined>}
- */
-export async function getSession(cookies) {
+export async function getSession(cookies: Bun.CookieMap): Promise<Session | undefined> {
   const sessionData = cookies.get(COOKIE_NAME_SESSION);
 
   if (!sessionData) {
@@ -34,10 +28,7 @@ export async function getSession(cookies) {
     return;
   }
 
-  /**
-   * @type {Array<string|undefined>}
-   */
-  let sessionInfo;
+  let sessionInfo: string[];
 
   try {
     /**
@@ -85,7 +76,7 @@ export async function getSession(cookies) {
     if (idString) {
       await sql.begin(async tx => {
         const { affectedRows } =
-          await tx`UPDATE users SET session_id=RANDOM_BYTES(18) WHERE session_id=${Uint8Array.fromBase64(idString, BASE64URL_OPTIONS)}`;
+          await tx<[]>`UPDATE users SET session_id=RANDOM_BYTES(18) WHERE session_id=${Uint8Array.fromBase64(idString, BASE64URL_OPTIONS)}`;
 
         if (affectedRows > 1) {
           throw new Error(
@@ -116,14 +107,7 @@ export default class Session {
   #id;
   #idString;
 
-  /**
-   * @param {Bun.CookieMap} cookies
-   * @param {string} idString
-   * @param {CryptoKey} [dek]
-   * @param {number} [dekRotationDateMs]
-   * @param {string} [envelope]
-   */
-  constructor(cookies, idString, dek, dekRotationDateMs, envelope = "") {
+  constructor(cookies: Bun.CookieMap, idString: string, dek?: CryptoKey, dekRotationDateMs?: number, envelope = "") {
     this.#cookies = cookies;
     this.#dek = dek;
     this.#dekRotationDateMs = dekRotationDateMs;
@@ -132,20 +116,12 @@ export default class Session {
     this.#idString = idString;
   }
 
-  /**
-   * @function deleteCookie
-   */
   deleteCookie() {
     this.#cookies.delete(COOKIE_NAME_SESSION);
   }
 
-  /**
-   * @async
-   * @function deleteAccount
-   * @returns {Promise<boolean>}
-   */
-  async deleteAccount() {
-    const result = (await sql`DELETE FROM users WHERE session_id=${this.#id}`).affectedRows > 0;
+  async deleteAccount(): Promise<boolean> {
+    const result = (await sql<[]>`DELETE FROM users WHERE session_id=${this.#id}`).affectedRows > 0;
 
     /**
      * Delete the cookie only after deleting the user in the database, as it may throw an error.
@@ -155,15 +131,10 @@ export default class Session {
     return result;
   }
 
-  /**
-   * @async
-   * @function deleteEmailBackup
-   * @returns {Promise<boolean>}
-   */
-  async deleteEmailBackup() {
+  async deleteEmailBackup(): Promise<boolean> {
     return (
       (
-        await sql`DELETE e,ue FROM emails e
+        await sql<[]>`DELETE e,ue FROM emails e
 INNER JOIN user_emails ue ON e.id=ue.email_id
 INNER JOIN users u ON ue.user_id=u.id
 WHERE
@@ -173,13 +144,14 @@ u.session_id=${this.#id}`
     );
   }
 
-  /**
-   * @async
-   * @function getUserData
-   * @returns {Promise<{email:string,display_name?:string,email2?:string}|undefined>}
-   */
   async getUserData() {
-    const [data] = await sql`SELECT
+    interface UserData {
+      display_name: string | null
+      email: string | null
+      email2: string | null
+    }
+
+    const [data] = await sql<[UserData?]>`SELECT
 u.display_name,ANY_VALUE(CASE WHEN ue.is_backup=FALSE THEN e.email END)
 AS email,ANY_VALUE(CASE WHEN ue.is_backup=TRUE THEN e.email END)
 AS email2
@@ -193,50 +165,44 @@ GROUP BY u.id`;
       return;
     }
 
-    data.display_name ||= undefined;
+    const formattedData: {
+      display_name?: string
+      email?: string
+      email2?: string
+    } = {}
 
-    data.email2 ||= undefined;
+    for (const key in data) {
+      if (Object.hasOwn(data, key)) {
+        const value = data[key as keyof UserData];
 
-    return data;
+        if (value) {
+          formattedData[key as keyof UserData] = value;
+        }
+      }
+    }
+
+    return formattedData;
   }
 
-  /**
-   * @async
-   * @function getUserId
-   * @returns {Promise<bigint|number|undefined>}
-   */
   async getUserId() {
-    return (await sql`SELECT id FROM users WHERE session_id=${this.#id}`)[0]?.id;
+    return (await sql<[{ id: bigint | number }?]>`SELECT id FROM users WHERE session_id=${this.#id}`)[0]?.id;
   }
 
-  /**
-   * @async
-   * @function isEmailTaken
-   * @param {string} email
-   * @returns {Promise<boolean|undefined>} `undefined` means the session is invalid.
-   */
-  async isEmailTaken(email) {
-    const [result] = await sql`SELECT
-EXISTS(SELECT 1 FROM emails e INNER JOIN user_emails ue ON e.id=ue.email_id WHERE e.email=${email})
+  async isEmailTaken(email: string) {
+    const [result] = await sql<[{ r: boolean }?]>`SELECT
+EXISTS(SELECT 1 FROM emails e INNER JOIN user_emails ue ON e.id=ue.email_id WHERE e.email=${email}) AS r
 FROM users
-WHERE session_id=${this.#id}`.values();
+WHERE session_id=${this.#id}`;
 
     if (!result) {
       return;
     }
 
-    return Boolean(result[0]);
+    return Boolean(result.r);
   }
 
-  /**
-   * @async
-   * @function save
-   */
   async save() {
-    /**
-     * @type {Uint8Array<ArrayBuffer>}
-     */
-    let additionalData;
+    let additionalData: Uint8Array<ArrayBuffer>;
 
     let kekId = await kmsSession.getCurrentId();
 
@@ -270,26 +236,21 @@ WHERE session_id=${this.#id}`.values();
     this.#cookies.set(
       COOKIE_NAME_SESSION,
       this.#envelope +
-        (await encryptTextSymmetrically(
-          this.#dek,
-          this.#idString + TOKEN_SEPARATOR + compressNumber(this.#dekRotationDateMs) + TOKEN_SEPARATOR + compressNumber(Date.now()),
-          additionalData
-        )),
+      (await encryptTextSymmetrically(
+        this.#dek,
+        this.#idString + TOKEN_SEPARATOR + compressNumber(this.#dekRotationDateMs) + TOKEN_SEPARATOR + compressNumber(Date.now()),
+        additionalData
+      )),
       COOKIE_OPTIONS_SESSION
     );
   }
 
-  /**
-   * @async
-   * @function swapEmails
-   * @returns {Promise<boolean>}
-   */
-  async swapEmails() {
+  async swapEmails(): Promise<boolean> {
     /**
      * Checks if backup email is set too.
      */
 
-    const { affectedRows } = await sql`UPDATE user_emails ue
+    const { affectedRows } = await sql<[]>`UPDATE user_emails ue
 INNER JOIN users u ON u.id=ue.user_id
 SET ue.is_backup=!ue.is_backup
 WHERE
@@ -299,14 +260,13 @@ EXISTS(SELECT 1 FROM user_emails ue2 WHERE ue2.user_id=u.id AND ue2.is_backup=TR
     return affectedRows > 0;
   }
 
-  /**
-   * @async
-   * @function updateDisplayName
-   * @param {(string|null)} [newDisplayName]
-   * @returns {Promise<boolean>}
-   */
-  async updateDisplayName(newDisplayName = null) {
-    const [user] = await sql`SELECT id,display_name FROM users WHERE session_id=${this.#id}`;
+  async updateDisplayName(newDisplayName: string | null = null): Promise<boolean> {
+    interface User {
+      id: bigint | number
+      display_name: string | null
+    }
+
+    const [user] = await sql<[User?]>`SELECT id,display_name FROM users WHERE session_id=${this.#id}`;
 
     if (!user) {
       return false;
@@ -315,25 +275,25 @@ EXISTS(SELECT 1 FROM user_emails ue2 WHERE ue2.user_id=u.id AND ue2.is_backup=TR
     newDisplayName ||= null;
 
     if (user.display_name !== newDisplayName) {
-      return (await sql`UPDATE users SET display_name=${newDisplayName} WHERE id=${user.id}`).affectedRows > 0;
+      return (await sql<[]>`UPDATE users SET display_name=${newDisplayName} WHERE id=${user.id}`).affectedRows > 0;
     }
 
     return true;
   }
 
-  /**
-   * @async
-   * @function updateEmail
-   * @param {string} newEmail
-   * @param {boolean} backup
-   * @returns {Promise<boolean>}
-   */
-  async updateEmail(newEmail, backup = false) {
+  async updateEmail(newEmail: string, backup = false): Promise<boolean> {
     /**
      * Old email address will be deleted by the `delete_expired_rows` scheduler, see `setup.sql`.
      */
 
-    const [data] = await sql`SELECT u.id,ue.is_backup,e.id AS email_id,ue.user_id=u.id AS owned
+    interface Data {
+      id: bigint | number
+      email_id: bigint | number | null
+      owned: boolean
+      is_backup: boolean | null
+    }
+
+    const [data] = await sql<[Data?]>`SELECT u.id,ue.is_backup,e.id AS email_id,ue.user_id=u.id AS owned
 FROM users u
 LEFT JOIN emails e ON e.email=${newEmail}
 LEFT JOIN user_emails ue ON e.id=ue.email_id
@@ -345,42 +305,46 @@ WHERE u.session_id=${this.#id}`;
 
     if (
       data.owned &&
-      (data.is_backup === backup || (await sql`UPDATE user_emails SET is_backup=!is_backup WHERE user_id=${data.id}`).affectedRows > 0)
+      (data.is_backup === backup || (await sql<[]>`UPDATE user_emails SET is_backup=!is_backup WHERE user_id=${data.id}`).affectedRows > 0)
     ) {
       return true;
     }
 
-    data.email_id ??= (await sql`INSERT INTO emails (email) VALUES (${newEmail})`).lastInsertRowid;
+    let emailId = (await sql<[]>`INSERT INTO emails (email) VALUES (${newEmail})`).lastInsertRowid;
 
-    if (data.email_id == null) {
+    if (emailId == null) {
       throw new Error("The email address was not saved in the database while trying to update an existing one: " + newEmail);
     }
 
-    const [currentUserEmail] = await sql`SELECT id,email_id FROM user_emails WHERE user_id=${data.id} AND is_backup=${backup}`;
+    if (typeof emailId === "string") {
+      emailId = BigInt(emailId);
+    }
+
+    interface UserEmail {
+      id: bigint | number
+      email_id: bigint | number
+    }
+
+    const [currentUserEmail] = await sql<[UserEmail?]>`SELECT id,email_id FROM user_emails WHERE user_id=${data.id} AND is_backup=${backup}`;
 
     if (currentUserEmail) {
       /**
        * In case that multiple concurrent requests from the same user try to set the same email,
        * `currentUserEmail.email_id` might have changed.
        */
-      if (data.email_id === currentUserEmail.email_id) {
+      if (emailId === currentUserEmail.email_id) {
         return true;
       }
 
-      return (await sql`UPDATE user_emails SET email_id=${data.email_id} WHERE id=${currentUserEmail.id}`).affectedRows > 0;
+      return (await sql<[]>`UPDATE user_emails SET email_id=${emailId} WHERE id=${currentUserEmail.id}`).affectedRows > 0;
     }
 
     return (
-      (await sql`INSERT INTO user_emails (is_backup,email_id,user_id) VALUES (${backup},${data.email_id},${data.id})`).affectedRows > 0
+      (await sql<[]>`INSERT INTO user_emails (is_backup,email_id,user_id) VALUES (${backup},${data.email_id},${data.id})`).affectedRows > 0
     );
   }
 
-  /**
-   * @async
-   * @function updateSessionIdFast
-   * @returns {Promise<boolean>}
-   */
-  async updateSessionIdFast() {
-    return (await sql`UPDATE users SET session_id=RANDOM_BYTES(18) WHERE session_id=${this.#id}`).affectedRows > 0;
+  async updateSessionIdFast(): Promise<boolean> {
+    return (await sql<[]>`UPDATE users SET session_id=RANDOM_BYTES(18) WHERE session_id=${this.#id}`).affectedRows > 0;
   }
 }
