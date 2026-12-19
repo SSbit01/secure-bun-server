@@ -50,11 +50,11 @@ The encrypted list is sent to the client in a secure, `HttpOnly` cookie.
 2. A random ID linked to the list is generated and stored on the server.
 3. When the client attempts to verify an OTP token, it sends back the encrypted list.
 The server selects the current credential's token, and after each verification attempt updates its ID.
-4. The encrypted cookie stores at most `OTP_MAX_CREDENTIALS` entries (specified in [`src/lib/otp/custom.js`](src/lib/otp/custom.js)),
+4. The encrypted cookie stores at most `OTP_MAX_CREDENTIALS` entries (specified in [`src/lib/otp/custom.ts`](src/lib/otp/custom.ts)),
 so users can switch between multiple credentials without restarting the flow while keeping the session footprint small.
 
 This process ensures that each encrypted token can only be used for verification once, effectively preventing replay attacks.
-By default, the KMS stores key encryption keys (KEKs) in memory, but it can be customized in [`src/lib/kms.js`](/src/lib/kms.js)
+By default, the KMS stores key encryption keys (KEKs) in memory, but it can be customized in [`src/lib/kms.ts`](/src/lib/kms.ts)
 to use a persistent store like Redis or KV storage for serverless environments or distributed systems.
 
 If you are intested on this particular architecture, check out <https://github.com/SSbit01/secure-otp-server>.
