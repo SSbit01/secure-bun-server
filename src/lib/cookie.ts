@@ -4,7 +4,7 @@ import { SESSION_MAX_AGE } from "#src/lib/session/custom";
 /**
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies#cookie_prefixes|MDN}
  */
-function getCookieName(name: string, prefix = "__Host-Http-"): string {
+function getCookieName(name: string, prefix = production ? "__Host-Http-" : ""): string {
   return prefix + name
 }
 

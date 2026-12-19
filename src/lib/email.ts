@@ -51,12 +51,13 @@ export default async function receivesEmail(hostname: string): Promise<boolean> 
       return false;
     }
 
-    // @ts-expect-error
-    switch (error?.code) {
-      case NODATA:
-      case NOTFOUND:
-      case REFUSED:
-        return false;
+    if (error instanceof Error && "code" in error) {
+      switch (error.code) {
+        case NODATA:
+        case NOTFOUND:
+        case REFUSED:
+          return false;
+      }
     }
 
     throw error;
