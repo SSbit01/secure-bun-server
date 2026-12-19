@@ -8,6 +8,29 @@ import { ENVELOPE_ENCRYPTION_WRAP_LENGTH, KEK_ID_BYTES, KEK_ID_LENGTH, MAX_KMS_S
 import kmsSession from "#src/lib/session/kms";
 import sql from "#src/lib/sql";
 
+interface UserDataRow {
+  display_name: string | null
+  email: string | null
+  email2: string | null
+}
+
+interface UserDisplayNameRow {
+  id: bigint | number
+  display_name: string | null
+}
+
+interface UserEmailDataRow {
+  id: bigint | number
+  email_id: bigint | number | null
+  owned: boolean
+  is_backup: boolean | null
+}
+
+interface UserEmailIdsRow {
+  id: bigint | number
+  email_id: bigint | number
+}
+
 const TOKEN_SEPARATOR = ",";
 
 export async function getSession(cookies: Bun.CookieMap): Promise<Session | undefined> {
@@ -145,13 +168,7 @@ u.session_id=${this.#id}`
   }
 
   async getUserData() {
-    interface UserData {
-      display_name: string | null
-      email: string | null
-      email2: string | null
-    }
-
-    const [data] = await sql<[UserData?]>`SELECT
+    const [data] = await sql<[UserDataRow?]>`SELECT
 u.display_name,ANY_VALUE(CASE WHEN ue.is_backup=FALSE THEN e.email END)
 AS email,ANY_VALUE(CASE WHEN ue.is_backup=TRUE THEN e.email END)
 AS email2
@@ -173,10 +190,10 @@ GROUP BY u.id`;
 
     for (const key in data) {
       if (Object.hasOwn(data, key)) {
-        const value = data[key as keyof UserData];
+        const value = data[key as keyof UserDataRow];
 
         if (value) {
-          formattedData[key as keyof UserData] = value;
+          formattedData[key as keyof UserDataRow] = value;
         }
       }
     }
@@ -261,12 +278,7 @@ EXISTS(SELECT 1 FROM user_emails ue2 WHERE ue2.user_id=u.id AND ue2.is_backup=TR
   }
 
   async updateDisplayName(newDisplayName: string | null = null): Promise<boolean> {
-    interface User {
-      id: bigint | number
-      display_name: string | null
-    }
-
-    const [user] = await sql<[User?]>`SELECT id,display_name FROM users WHERE session_id=${this.#id}`;
+    const [user] = await sql<[UserDisplayNameRow?]>`SELECT id,display_name FROM users WHERE session_id=${this.#id}`;
 
     if (!user) {
       return false;
@@ -286,14 +298,7 @@ EXISTS(SELECT 1 FROM user_emails ue2 WHERE ue2.user_id=u.id AND ue2.is_backup=TR
      * Old email address will be deleted by the `delete_expired_rows` scheduler, see `setup.sql`.
      */
 
-    interface Data {
-      id: bigint | number
-      email_id: bigint | number | null
-      owned: boolean
-      is_backup: boolean | null
-    }
-
-    const [data] = await sql<[Data?]>`SELECT u.id,ue.is_backup,e.id AS email_id,ue.user_id=u.id AS owned
+    const [data] = await sql<[UserEmailDataRow?]>`SELECT u.id,ue.is_backup,e.id AS email_id,ue.user_id=u.id AS owned
 FROM users u
 LEFT JOIN emails e ON e.email=${newEmail}
 LEFT JOIN user_emails ue ON e.id=ue.email_id
@@ -320,12 +325,7 @@ WHERE u.session_id=${this.#id}`;
       emailId = BigInt(emailId);
     }
 
-    interface UserEmail {
-      id: bigint | number
-      email_id: bigint | number
-    }
-
-    const [currentUserEmail] = await sql<[UserEmail?]>`SELECT id,email_id FROM user_emails WHERE user_id=${data.id} AND is_backup=${backup}`;
+    const [currentUserEmail] = await sql<[UserEmailIdsRow?]>`SELECT id,email_id FROM user_emails WHERE user_id=${data.id} AND is_backup=${backup}`;
 
     if (currentUserEmail) {
       /**

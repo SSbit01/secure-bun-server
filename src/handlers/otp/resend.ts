@@ -15,18 +15,9 @@ import kmsOtp from "#src/lib/otp/kms";
 import sendOtp from "#src/lib/otp/send";
 import { APP_RES_INIT_200, APP_RES_INIT_409, APP_RES_INIT_DEFAULT_BAD } from "#src/lib/response/app";
 import { msToSeconds } from "#src/lib/time";
+import type { OtpToken } from "#src/lib/otp/codec/token";
 
-/**
- * @import {OtpToken} from "#src/lib/otp/codec/token"
- */
-
-/**
- * @async
- * @function
- * @param {Bun.BunRequest} req
- * @returns {Promise<Response>}
- */
-export default async function handleOtpResending(req) {
+export default async function handleOtpResending(req: Bun.BunRequest): Promise<Response> {
   const { cookies } = req;
 
   const otpData = cookies.get(COOKIE_NAME_OTP)?.trim();
@@ -67,10 +58,7 @@ export default async function handleOtpResending(req) {
     return new Response(null, APP_RES_INIT_DEFAULT_BAD);
   }
 
-  /**
-   * @type {(OtpToken|undefined)}
-   */
-  let currentOtpToken;
+  let currentOtpToken: OtpToken | undefined;
   let expires = 0;
   let email = (await req.text()).trim();
 
@@ -86,10 +74,7 @@ export default async function handleOtpResending(req) {
     expires = currentOtpToken[EXPIRES];
   }
 
-  /**
-   * @type {string[]}
-   */
-  const newEncodedOtpTokenList = [];
+  const newEncodedOtpTokenList: string[] = [];
   const dateNow = Date.now();
 
   for (const encodedOtpToken of encodedOtpTokenList) {
@@ -121,20 +106,15 @@ export default async function handleOtpResending(req) {
 
   /**
    * Kek ID + Wrapped DEK.
-   *
-   * @type {string}
    */
-  let envelope;
+  let envelope: string;
 
   const currentKekId = await kmsOtp.getCurrentId();
 
   if (currentKekId === kekId) {
     envelope = otpData.substring(0, ENVELOPE_ENCRYPTION_WRAP_LENGTH);
   } else {
-    /**
-     * @type {(CryptoKey|undefined)}
-     */
-    let kek;
+    let kek: CryptoKey | undefined;
 
     [dek, kek] = await Promise.all([createDek(), kmsOtp.get(currentKekId)]);
 
@@ -167,10 +147,7 @@ export default async function handleOtpResending(req) {
 
   currentOtpToken[OTP] = generateOtp();
 
-  /**
-   * @type {ResponseInit}
-   */
-  let init = APP_RES_INIT_DEFAULT_BAD;
+  let init: ResponseInit = APP_RES_INIT_DEFAULT_BAD;
 
   if (await sendOtp(currentOtpToken[CREDENTIAL], currentOtpToken[OTP])) {
     currentOtpToken[RESEND_BLOCK] = undefined;

@@ -1,13 +1,7 @@
 import { APP_RES_INIT_200, APP_RES_INIT_DEFAULT_BAD } from "#src/lib/response/app";
 import { getSession } from "#src/lib/session";
 
-/**
- * @async
- * @function
- * @param {Bun.BunRequest} req
- * @returns {Promise<Response>}
- */
-export default async function handleUserAllSessionsLogout(req) {
+export default async function handleUserAllSessionsLogout(req: Bun.BunRequest): Promise<Response> {
   const session = await getSession(req.cookies);
 
   if (!session) {

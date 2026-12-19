@@ -16,18 +16,9 @@ import kmsOtp from "#src/lib/otp/kms";
 import { APP_RES_INIT_204, APP_RES_INIT_403, APP_RES_INIT_DEFAULT_BAD } from "#src/lib/response/app";
 import { getSession } from "#src/lib/session";
 import { msToSeconds } from "#src/lib/time";
+import type { OtpToken } from "#src/lib/otp/codec/token";
 
-/**
- * @import {OtpToken} from "#src/lib/otp/codec/token"
- */
-
-/**
- * @async
- * @function
- * @param {Bun.BunRequest} req
- * @returns {Promise<Response>}
- */
-export default async function handleOtpUpdateVerification(req) {
+export default async function handleOtpUpdateVerification(req: Bun.BunRequest): Promise<Response> {
   let [otp, email] = (await req.text()).split(",");
 
   otp = otp?.trim().toLowerCase();
@@ -83,10 +74,7 @@ export default async function handleOtpUpdateVerification(req) {
     return new Response(null, APP_RES_INIT_DEFAULT_BAD);
   }
 
-  /**
-   * @type {(OtpToken|undefined)}
-   */
-  let currentOtpToken;
+  let currentOtpToken: OtpToken | undefined;
   
   let expires = 0;
 
@@ -106,10 +94,7 @@ export default async function handleOtpUpdateVerification(req) {
     expires = currentOtpToken[EXPIRES];
   }
 
-  /**
-   * @type {string[]}
-   */
-  const newEncodedOtpTokenList = [];
+  const newEncodedOtpTokenList: string[] = [];
 
   const dateNow = Date.now();
 
@@ -148,20 +133,15 @@ export default async function handleOtpUpdateVerification(req) {
   if (currentOtpToken[OTP] !== otp) {
     /**
      * Kek ID + Wrapped DEK.
-     *
-     * @type {string}
      */
-    let envelope;
+    let envelope: string;
 
     const currentKekId = await kmsOtp.getCurrentId();
 
     if (currentKekId === kekId) {
       envelope = otpData.substring(0, ENVELOPE_ENCRYPTION_WRAP_LENGTH);
     } else {
-      /**
-       * @type {(CryptoKey|undefined)}
-       */
-      let kek;
+      let kek: CryptoKey | undefined;
 
       [dek, kek] = await Promise.all([createDek(), kmsOtp.get(currentKekId)]);
 
@@ -197,10 +177,7 @@ export default async function handleOtpUpdateVerification(req) {
       return new Response(null, APP_RES_INIT_DEFAULT_BAD);
     }
 
-    /**
-     * @type {string|null}
-     */
-    let responseBody = null;
+    let responseBody: string | null = null;
 
     let init = APP_RES_INIT_403;
 

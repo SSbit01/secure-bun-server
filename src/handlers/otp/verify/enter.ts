@@ -17,18 +17,17 @@ import { APP_RES_INIT_200, APP_RES_INIT_204, APP_RES_INIT_403, APP_RES_INIT_500,
 import Session from "#src/lib/session";
 import sql from "#src/lib/sql";
 import { msToSeconds } from "#src/lib/time";
+import type { OtpToken } from "#src/lib/otp/codec/token";
 
-/**
- * @import {OtpToken} from "#src/lib/otp/codec/token"
- */
+interface UserDataRow {
+  display_name: string | null
+  email_id: bigint | number
+  is_other_email_backup: boolean | null
+  other_email: string | null
+  session_id: Uint8Array<ArrayBuffer> | null
+}
 
-/**
- * @async
- * @function
- * @param {Bun.BunRequest} req
- * @returns {Promise<Response>}
- */
-export default async function handleOtpEnterVerification(req) {
+export default async function handleOtpEnterVerification(req: Bun.BunRequest): Promise<Response> {
   let [otp, email] = (await req.text()).split(",");
 
   otp = otp?.trim().toLowerCase();
@@ -77,10 +76,7 @@ export default async function handleOtpEnterVerification(req) {
     return new Response(null, APP_RES_INIT_DEFAULT_BAD);
   }
 
-  /**
-   * @type {(OtpToken|undefined)}
-   */
-  let currentOtpToken;
+  let currentOtpToken: OtpToken | undefined;
   let expires = 0;
 
   email = email?.trim();
@@ -99,10 +95,7 @@ export default async function handleOtpEnterVerification(req) {
     expires = currentOtpToken[EXPIRES];
   }
 
-  /**
-   * @type {string[]}
-   */
-  const newEncodedOtpTokenList = [];
+  const newEncodedOtpTokenList: string[] = [];
   
   const dateNow = Date.now();
 
@@ -145,20 +138,15 @@ export default async function handleOtpEnterVerification(req) {
   if (currentOtpToken[OTP] !== otp) {
     /**
      * Kek ID + Wrapped DEK.
-     *
-     * @type {string}
      */
-    let envelope;
+    let envelope: string;
 
     const currentKekId = await kmsOtp.getCurrentId();
 
     if (currentKekId === kekId) {
       envelope = otpData.substring(0, ENVELOPE_ENCRYPTION_WRAP_LENGTH);
     } else {
-      /**
-       * @type {(CryptoKey|undefined)}
-       */
-      let kek;
+      let kek: CryptoKey | undefined;
 
       [dek, kek] = await Promise.all([createDek(), kmsOtp.get(currentKekId)]);
 
@@ -195,10 +183,7 @@ export default async function handleOtpEnterVerification(req) {
       return new Response(null, APP_RES_INIT_DEFAULT_BAD);
     }
 
-    /**
-     * @type {string|null}
-     */
-    let responseBody = null;
+    let responseBody: string | null = null;
 
     let init = APP_RES_INIT_403;
 
@@ -243,7 +228,7 @@ export default async function handleOtpEnterVerification(req) {
   email = currentOtpToken[CREDENTIAL];
 
   const [user] =
-    await sql`SELECT e.id AS email_id,e2.email AS other_email,ue2.is_backup AS is_other_email_backup,u.display_name,u.session_id
+    await sql<[UserDataRow?]>`SELECT u.display_name,u.session_id,e.id AS email_id,e2.email AS other_email,ue2.is_backup AS is_other_email_backup
 FROM emails e
 LEFT JOIN user_emails ue ON e.id=ue.email_id
 LEFT JOIN users u ON ue.user_id=u.id
@@ -253,19 +238,6 @@ WHERE e.email=${email}`;
 
   if (user?.session_id != null) {
     await new Session(cookies, user.session_id.toBase64(BASE64URL_OPTIONS)).save();
-
-    if (user.is_other_email_backup) {
-      user.email2 = user.other_email;
-    } else if (user.other_email) {
-      user.email = user.other_email;
-    }
-
-    user.display_name ||= undefined;
-
-    user.email_id = undefined;
-    user.other_email = undefined;
-    user.is_other_email_backup = undefined;
-    user.session_id = undefined;
 
     try {
       /**
@@ -277,32 +249,40 @@ WHERE e.email=${email}`;
       console.error(error);
     }
 
-    return Response.json(user, APP_RES_INIT_200);
+    const responseData: {
+      displayName?: string
+      email?: string
+      email2?: string
+    } = {}
+
+    if (user.display_name) {
+      responseData.displayName = user.display_name;
+    }
+
+    if (user.other_email) {
+      responseData[user.is_other_email_backup ? "email2" : "email"] = user.other_email
+    }
+
+    return Response.json(responseData, APP_RES_INIT_200);
   }
 
-  const emailId = user?.email_id ?? (await sql`INSERT INTO emails (email) VALUES (${email})`).lastInsertRowid;
+  const emailId = user?.email_id ?? (await sql<[]>`INSERT INTO emails (email) VALUES (${email})`).lastInsertRowid;
 
   if (emailId == null) {
     console.error("The email address was not saved in the database while trying to register a new user:", email);
     return new Response(null, APP_RES_INIT_500);
   }
-
-  /**
-   * @type {Uint8Array<ArrayBuffer>}
-   */
-  let sessionId;
+  
+  let sessionId: Uint8Array<ArrayBuffer>;
 
   await sql.begin(async tx => {
     let i = 0;
 
-    /**
-     * @type {(number|bigint)}
-     */
-    let userId;
+    let userId: string | number | bigint | null;
 
     do {
       sessionId = generateRandomId();
-      userId = (await tx`INSERT IGNORE INTO users (session_id) VALUES (${sessionId})`).lastInsertRowid;
+      userId = (await tx<[]>`INSERT IGNORE INTO users (session_id) VALUES (${sessionId})`).lastInsertRowid;
       i++;
     } while (userId == null && i < 2);
 
@@ -310,7 +290,11 @@ WHERE e.email=${email}`;
       throw new Error("Too many attempts to create a user.");
     }
 
-    await tx`INSERT INTO user_emails (is_backup,email_id,user_id) VALUES (FALSE,${emailId},${userId})`;
+    if (typeof userId === "string") {
+      userId = BigInt(userId);
+    }
+
+    await tx<[]>`INSERT INTO user_emails (is_backup,email_id,user_id) VALUES (FALSE,${emailId},${userId})`;
   });
 
   cookies.delete(COOKIE_NAME_OTP);

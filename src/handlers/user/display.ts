@@ -2,13 +2,7 @@ import { isDisplayNameLengthValid, normalizeDisplayName } from "#src/lib/display
 import { APP_RES_INIT_204, APP_RES_INIT_DEFAULT_BAD } from "#src/lib/response/app";
 import { getSession } from "#src/lib/session";
 
-/**
- * @async
- * @function
- * @param {Bun.BunRequest} req
- * @returns {Promise<Response>}
- */
-export default async function handleUserDisplayNameUpdate(req) {
+export default async function handleUserDisplayNameUpdate(req: Bun.BunRequest): Promise<Response> {
   const displayName = normalizeDisplayName(await req.text());
 
   if (!isDisplayNameLengthValid(displayName)) {
