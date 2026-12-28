@@ -6,13 +6,11 @@
  */
 
 import { isValid as isEmailValid } from "mailchecker";
-
-import otpAttributes from "#shared/otp.json";
 import { compressNumber, decompressNumber } from "#src/lib/codec";
 import { OTP_INVALID_BLOCK_MS, OTP_MAX_AGE_MS, OTP_RESEND_BLOCK_MS } from "#src/lib/computed";
+import { isOtpValid } from "#src/lib/otp";
 import { decodeCredential, encodeCredential } from "#src/lib/otp/codec/credential";
 import { OTP_ATTEMPTS_BLOCK, OTP_MAX_ATTEMPTS } from "#src/lib/otp/custom";
-import { regexOtp } from "#src/lib/regex";
 import { msToSeconds } from "#src/lib/time";
 
 export type OtpToken = [
@@ -78,27 +76,34 @@ export function decodeOtpToken(encodedOtpToken: string, dateNow = Date.now()): O
   }
 
   if (otpToken[OTP]) {
-    if (otpToken[OTP].length !== otpAttributes.length || !regexOtp.test(otpToken[OTP])) {
+    if (!isOtpValid(otpToken[OTP])) {
       return;
     }
+
     otpToken[ATTEMPTS] = +otpToken[ATTEMPTS];
+
     /**
      * `otpToken[ATTEMPTS]` can't be zero because it's automatically deleted.
      */
     if (Number.isNaN(otpToken[ATTEMPTS]) || otpToken[ATTEMPTS] <= 0 || otpToken[ATTEMPTS] > OTP_MAX_ATTEMPTS) {
       return;
     }
+
     if (otpToken[RESEND_BLOCK]) {
       otpToken[RESEND_BLOCK] = decompressNumber(otpToken[RESEND_BLOCK]);
+
       if (otpToken[RESEND_BLOCK] - dateNow > OTP_RESEND_BLOCK_MS) {
         return;
       }
     }
+
     if (otpToken[OTP_BLOCK]) {
       if (otpToken[ATTEMPTS] > OTP_ATTEMPTS_BLOCK) {
         return;
       }
+
       otpToken[OTP_BLOCK] = decompressNumber(otpToken[OTP_BLOCK]);
+
       if (otpToken[OTP_BLOCK] - dateNow > OTP_INVALID_BLOCK_MS) {
         return;
       }

@@ -3,8 +3,9 @@ import { production } from "#src/config";
 import { COOKIE_NAME_OTP } from "#src/lib/cookie";
 import { decryptTextSymmetrically } from "#src/lib/crypto";
 import { ATTEMPTS, OTP, OTP_BLOCK, RESEND_BLOCK } from "#src/lib/otp/codec/token";
-import { regexOtp } from "#src/lib/regex";
 import type { OtpToken } from "#src/lib/otp/codec/token";
+
+const regexOtp = new RegExp(otpAttributes.regex);
 
 export const OTP_TOKEN_SEPARATOR = ",";
 

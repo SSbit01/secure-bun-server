@@ -1,8 +1,9 @@
 import displayNameAttributes from "#shared/display.json";
-import { regexDisallowedDisplayNameCharacters, regexSeparators } from "#src/lib/regex";
+
+const regexGlobalDisallowedDisplayNameCharacters = new RegExp(displayNameAttributes.regexDisallowed, "gu");
 
 export function normalizeDisplayName(value: string): string {
-  return value.replaceAll(regexDisallowedDisplayNameCharacters, "").replaceAll(regexSeparators, " ").trim();
+  return value.replaceAll(regexGlobalDisallowedDisplayNameCharacters, "").replaceAll(/\p{Z}+/gu, " ").trim();
 }
 
 export function isDisplayNameLengthValid(value: string): boolean {
