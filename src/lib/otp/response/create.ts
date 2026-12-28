@@ -36,12 +36,14 @@ async function generateOtpTokenListCreationResponse(cookies: Bun.CookieMap, cred
     additionalData = Uint8Array.fromBase64(kekId, BASE64URL_OPTIONS);
   } else {
     let i = 0;
+
     do {
       additionalData = generateRandomId(KEK_ID_BYTES);
       kekId = additionalData.toBase64(BASE64URL_OPTIONS);
       kek = await createKek();
       i++;
     } while (!(await kmsOtp.store(kekId, kek)) && i < MAX_KMS_STORE_ATTEMPTS);
+
     if (i >= MAX_KMS_STORE_ATTEMPTS) {
       throw new Error("Too many attempts to store a KEK in KMS: OTP");
     }

@@ -9,7 +9,7 @@
   },
   "description": "A performant, secure Bun server template featuring passwordless email authentication, MariaDB/MySQL integration, and KMS key management.",
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/validator": "^13.15.11",
     "generate-license-file": "^4.2.5"
   },
