@@ -61,11 +61,9 @@ class KMS {
   /**
    * Retrieves an encryption key by its ID.
    *
-   * @async
-   * @function getCurrentId
-   * @return {Promise<string>} A promise that resolves to the `CurrentKey`.
+   * @returns A promise that resolves to the `CurrentKey`.
    */
-  async getCurrentId() {
+  async getCurrentId(): Promise<string> {
     let currentKeyEntry: [string, KeyData] | undefined;
 
     const dateNow = Date.now();
